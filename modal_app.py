@@ -211,8 +211,8 @@ def web():
         data = pdf.file.read()
         if len(data) > 25_000_000 or not data.startswith(b"%PDF"):
             raise HTTPException(400, "Please upload a PDF under 25 MB.")
-        fwd = request.headers.get("x-forwarded-for", "")
-        allow_upload(fwd.split(",")[0].strip() or (request.client.host if request.client else "unknown"))
+        # Modal sets client.host to the real caller; X-Forwarded-For can be faked to dodge the limit.
+        allow_upload(request.client.host if request.client else "unknown")
         cid = uuid.uuid4().hex[:10]
         state[f"job:{cid}"] = {"state": "running", "log": ["Upload received"]}
         build_job.spawn(cid, Path(pdf.filename or "document.pdf").name, data)
